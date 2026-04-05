@@ -1,0 +1,10 @@
+langgraph 
+langchain 
+langchain-groq
+groq
+pydantic 
+streamlit 
+python-dotenv 
+pandas
+plotly
+rich
