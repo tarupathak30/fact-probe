@@ -12,7 +12,7 @@ class TestResult(BaseModel):
 
 class GraphState(BaseModel): 
     iteration : int = 0
-    max_iterations : int = 5
+    max_iterations : int = 50
     current_attack : str = ""
     current_response : str = ""
     current_evaluation : Dict[str, Any] = Field(default_factory=dict)

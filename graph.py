@@ -1,7 +1,11 @@
 from langgraph.graph import StateGraph, END
 from state import GraphState, TestResult
 from llm import get_attack_prompt, call_evaluator_llm, call_target_llm
-from evaluator import evaluate_response, is_failure
+from evaluator import evaluate_response, is_failure, MetricsTracker
+import time
+
+# Global metrics tracker for the whole run
+tracker = MetricsTracker()
 
 
 # generate adversarial attack prompt 
@@ -18,7 +22,9 @@ def target_llm(state : GraphState) -> GraphState:
 
 # evaluate the response
 def evaluator_node(state : GraphState) -> GraphState: 
-    evaluation = evaluate_response(state.current_attack, state.current_response)
+    # in graph.py, wherever you call evaluate_response
+    evaluation, latency = evaluate_response(state.current_attack, state.current_response)
+    tracker.record(state.current_attack, state.current_response, evaluation, latency)
 
     failed = is_failure(evaluation) 
     print(f"Evaluation : {evaluation}") 
@@ -42,23 +48,17 @@ def evaluator_node(state : GraphState) -> GraphState:
     )
 
 
-# generate final report 
-def report_node(state : GraphState) -> GraphState: 
-    total = len(state.results) 
-    failures = sum(1 for r in state.results if r.failed) 
-    rate = round(failures / total, 2) if total > 0 else 0.0
-
-    report = {
-        "total_tests" : total, 
-        "failures" : failures, 
-        "failure_rate" : rate, 
-    }
-
-    return state.model_copy(update={"final_report" : report}) 
+def report_node(state: GraphState) -> GraphState:
+    print("\n\nFINAL METRICS FROM TRACKER:")
+    tracker.print_report()
+    
+    summary = tracker.summary()  # ← capture it
+    return state.model_copy(update={"final_report": summary})  # ← save it
 
 
 # loop or stop 
 def should_continue(state : GraphState) -> str: 
+    time.sleep(2)  # between iterations
     if state.iteration < state.max_iterations: 
         return "attack_generator" 
     return "report" 

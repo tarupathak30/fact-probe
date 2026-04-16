@@ -7,7 +7,7 @@ def main():
     print(")(" * 30)
 
     graph = build_graph() 
-    initial_state = GraphState(max_iterations = 5) 
+    initial_state = GraphState(max_iterations = 50) 
     final_state = graph.invoke(initial_state) 
 
     print("\n" + ")(" * 30)
